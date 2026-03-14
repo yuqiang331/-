@@ -11,7 +11,7 @@
         body { font-family: 'Microsoft YaHei', sans-serif; overflow: hidden; }
         #map { height: 100vh; width: 100%; }
         
-        /* 左侧统计面板 - 调整位置，避免遮挡缩放按钮 */
+        /* 左侧统计面板 */
         .left-panel {
             position: absolute;
             top: 20px;
@@ -23,8 +23,6 @@
             box-shadow: 0 4px 20px rgba(0,0,0,0.15);
             padding: 16px;
             border-left: 4px solid #e31a1c;
-            max-height: calc(100vh - 40px);
-            overflow-y: auto;
         }
         
         .stat-item {
@@ -39,10 +37,10 @@
             color: #e31a1c;
         }
         
-        /* 右侧排行榜 - 调整位置，避免和搜索框重叠 */
+        /* 右侧排行榜 */
         .right-panel {
             position: absolute;
-            top: 80px;  /* 增加上边距，给搜索框留空间 */
+            top: 80px;
             right: 20px;
             z-index: 1000;
             width: 300px;
@@ -50,16 +48,16 @@
             border-radius: 12px;
             box-shadow: 0 4px 20px rgba(0,0,0,0.15);
             padding: 16px;
-            max-height: calc(100vh - 100px);
+            max-height: 400px;
             overflow-y: auto;
         }
         
-        /* 搜索框 - 放在右上角 */
+        /* 搜索框 */
         .search-box {
             position: absolute;
             top: 20px;
             right: 20px;
-            z-index: 1001;  /* 比排行榜高 */
+            z-index: 1001;
             background: white;
             border-radius: 30px;
             padding: 5px;
@@ -85,11 +83,6 @@
             border-radius: 25px;
             cursor: pointer;
             font-size: 14px;
-            white-space: nowrap;
-        }
-        
-        .search-box button:hover {
-            background: #b71c1c;
         }
         
         /* 年份滑动条 */
@@ -126,7 +119,6 @@
             border-radius: 4px;
             background: linear-gradient(90deg, #ffffb2 0%, #fecc5c 25%, #fd8d3c 50%, #e31a1c 75%, #b10026 100%);
             outline: none;
-            -webkit-appearance: none;
         }
         
         .slider::-webkit-slider-thumb {
@@ -137,7 +129,6 @@
             background: white;
             border: 3px solid #e31a1c;
             cursor: pointer;
-            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
         }
         
         .year-marks {
@@ -173,7 +164,6 @@
             background: #f0f0f0;
             cursor: pointer;
             font-size: 14px;
-            transition: all 0.3s;
         }
         
         .control-btn:hover {
@@ -184,8 +174,6 @@
         /* 排行榜列表 */
         .ranking-list {
             list-style: none;
-            max-height: 300px;
-            overflow-y: auto;
             margin-top: 10px;
         }
         
@@ -197,18 +185,9 @@
             font-size: 13px;
         }
         
-        .rank { 
-            color: #e31a1c; 
-            font-weight: 600; 
-            width: 30px; 
-        }
-        .province { 
-            flex: 1; 
-        }
-        .value { 
-            font-weight: 600; 
-            color: #e31a1c; 
-        }
+        .rank { color: #e31a1c; font-weight: 600; width: 30px; }
+        .province { flex: 1; }
+        .value { font-weight: 600; color: #e31a1c; }
         
         /* 图例 */
         .legend {
@@ -235,11 +214,11 @@
             border-radius: 3px;
         }
         
-        /* 信息面板 */
+        /* 信息面板 - 新增一个变量记录当前选中的省份 */
         #info-panel {
             position: absolute;
             top: 80px;
-            right: 340px;  /* 移到排行榜左边 */
+            right: 340px;
             width: 300px;
             background: white;
             border-radius: 12px;
@@ -266,27 +245,11 @@
             padding: 16px;
         }
         
-        /* 深色主题 */
-        body.dark-theme .left-panel,
-        body.dark-theme .right-panel,
-        body.dark-theme .slider-container,
-        body.dark-theme .search-box,
-        body.dark-theme .legend,
-        body.dark-theme #info-panel {
-            background: #2d2d2d;
-            color: #fff;
-            border-color: #444;
-        }
-        
-        body.dark-theme .stat-item span:first-child {
-            color: #aaa;
-        }
-        
-        /* 主题切换按钮 */
+        /* 主题切换 */
         .theme-switch {
             position: absolute;
             top: 20px;
-            left: 320px;  /* 放在统计卡片右边 */
+            left: 320px;
             z-index: 1000;
             background: white;
             border-radius: 30px;
@@ -307,6 +270,23 @@
         .theme-btn.active {
             background: #e31a1c;
             color: white;
+        }
+        
+        /* 深色主题 */
+        body.dark-theme .left-panel,
+        body.dark-theme .right-panel,
+        body.dark-theme .slider-container,
+        body.dark-theme .search-box,
+        body.dark-theme .legend,
+        body.dark-theme #info-panel,
+        body.dark-theme .theme-switch {
+            background: #2d2d2d;
+            color: #fff;
+            border-color: #444;
+        }
+        
+        body.dark-theme .stat-item span:first-child {
+            color: #aaa;
         }
     </style>
 </head>
@@ -398,6 +378,7 @@
 
         // 全局变量
         let currentYear = '2006';
+        let currentProvince = null;  // 新增：记录当前选中的省份
         let map = null;
         let geoLayer = null;
         let playInterval = null;
@@ -449,6 +430,28 @@
             return total;
         }
 
+        // 更新信息面板（如果当前有选中的省份）
+        function updateInfoPanel(year) {
+            if (!currentProvince) return;  // 如果没有选中的省份，就不更新
+            
+            const data = getProvinceData(year, currentProvince);
+            const panel = document.getElementById('info-panel');
+            const content = document.getElementById('panel-content');
+            
+            if (data && panel.style.display === 'block') {
+                document.getElementById('province-name').innerText = currentProvince;
+                document.getElementById('panel-year').innerText = year;
+                content.innerHTML = `
+                    <div style="margin-bottom:10px;"><strong>灾害等级：</strong>${data.level}</div>
+                    <div><strong>受灾人口：</strong>${formatNumber(data.population, '万')}</div>
+                    <div><strong>死亡人口：</strong>${data.deaths ? data.deaths + '人' : '-'}</div>
+                    <div><strong>经济损失：</strong>${formatNumber(data.loss, '亿')}</div>
+                    <div><strong>受灾面积：</strong>${formatNumber(data.crop, '千公顷')}</div>
+                    <div style="margin-top:10px; color:#666;">${data.desc}</div>
+                `;
+            }
+        }
+
         function updateUI(year) {
             // 更新全国数据
             if (floodData.national && floodData.national[year]) {
@@ -489,10 +492,12 @@
                 });
             }
             
+            // 更新信息面板（如果当前有选中的省份）
+            updateInfoPanel(year);
+            
             // 更新显示
             document.getElementById('current-year').innerText = year;
             document.getElementById('year-display').innerText = year;
-            document.getElementById('panel-year').innerText = year;
             document.getElementById('ranking-year').innerText = year;
         }
 
@@ -520,12 +525,16 @@
                 },
                 onEachFeature: function(feature, layer) {
                     layer.on('click', function() {
-                        const data = getProvinceData(currentYear, feature.properties.name);
+                        // 记录当前选中的省份
+                        currentProvince = feature.properties.name;
+                        
+                        const data = getProvinceData(currentYear, currentProvince);
                         const panel = document.getElementById('info-panel');
                         const content = document.getElementById('panel-content');
                         
                         if (data) {
-                            document.getElementById('province-name').innerText = feature.properties.name;
+                            document.getElementById('province-name').innerText = currentProvince;
+                            document.getElementById('panel-year').innerText = currentYear;
                             content.innerHTML = `
                                 <div style="margin-bottom:10px;"><strong>灾害等级：</strong>${data.level}</div>
                                 <div><strong>受灾人口：</strong>${formatNumber(data.population, '万')}</div>
@@ -579,7 +588,7 @@
                 currentYear = e.target.value;
                 document.getElementById('current-year').innerText = currentYear;
                 document.getElementById('year-display').innerText = currentYear;
-                document.getElementById('panel-year').innerText = currentYear;
+                // 注意：这里不调用updateUI，只在change时调用
             });
             
             slider.addEventListener('change', function(e) {
@@ -640,6 +649,7 @@
 
         window.closePanel = function() {
             document.getElementById('info-panel').style.display = 'none';
+            currentProvince = null;  // 关闭面板时清除选中的省份
         };
 
         window.switchTheme = function(theme) {
