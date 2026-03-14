@@ -11,7 +11,7 @@
         body { font-family: 'Microsoft YaHei', sans-serif; overflow: hidden; }
         #map { height: 100vh; width: 100%; }
         
-        /* 左侧面板 */
+        /* 左侧统计面板 - 调整位置，避免遮挡缩放按钮 */
         .left-panel {
             position: absolute;
             top: 20px;
@@ -23,6 +23,8 @@
             box-shadow: 0 4px 20px rgba(0,0,0,0.15);
             padding: 16px;
             border-left: 4px solid #e31a1c;
+            max-height: calc(100vh - 40px);
+            overflow-y: auto;
         }
         
         .stat-item {
@@ -37,17 +39,57 @@
             color: #e31a1c;
         }
         
-        /* 右侧面板 */
+        /* 右侧排行榜 - 调整位置，避免和搜索框重叠 */
         .right-panel {
             position: absolute;
-            top: 20px;
+            top: 80px;  /* 增加上边距，给搜索框留空间 */
             right: 20px;
             z-index: 1000;
-            width: 320px;
+            width: 300px;
             background: white;
             border-radius: 12px;
             box-shadow: 0 4px 20px rgba(0,0,0,0.15);
             padding: 16px;
+            max-height: calc(100vh - 100px);
+            overflow-y: auto;
+        }
+        
+        /* 搜索框 - 放在右上角 */
+        .search-box {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 1001;  /* 比排行榜高 */
+            background: white;
+            border-radius: 30px;
+            padding: 5px;
+            display: flex;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            width: 280px;
+        }
+        
+        .search-box input {
+            border: none;
+            outline: none;
+            padding: 8px 15px;
+            border-radius: 25px;
+            width: 180px;
+            font-size: 14px;
+        }
+        
+        .search-box button {
+            border: none;
+            background: #e31a1c;
+            color: white;
+            padding: 8px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+            font-size: 14px;
+            white-space: nowrap;
+        }
+        
+        .search-box button:hover {
+            background: #b71c1c;
         }
         
         /* 年份滑动条 */
@@ -63,6 +105,19 @@
             padding: 20px 30px;
             width: 600px;
             text-align: center;
+        }
+        
+        .year-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 10px;
+            font-weight: 600;
+        }
+        
+        .current-year {
+            color: #e31a1c;
+            font-size: 24px;
+            font-weight: 700;
         }
         
         .slider {
@@ -82,6 +137,7 @@
             background: white;
             border: 3px solid #e31a1c;
             cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
         }
         
         .year-marks {
@@ -117,6 +173,7 @@
             background: #f0f0f0;
             cursor: pointer;
             font-size: 14px;
+            transition: all 0.3s;
         }
         
         .control-btn:hover {
@@ -124,23 +181,36 @@
             color: white;
         }
         
+        /* 排行榜列表 */
         .ranking-list {
             list-style: none;
             max-height: 300px;
             overflow-y: auto;
+            margin-top: 10px;
         }
         
         .ranking-list li {
             display: flex;
             justify-content: space-between;
-            padding: 6px 0;
+            padding: 8px 0;
             border-bottom: 1px dashed #f0f0f0;
+            font-size: 13px;
         }
         
-        .rank { color: #e31a1c; font-weight: 600; width: 30px; }
-        .province { flex: 1; }
-        .value { font-weight: 600; color: #e31a1c; }
+        .rank { 
+            color: #e31a1c; 
+            font-weight: 600; 
+            width: 30px; 
+        }
+        .province { 
+            flex: 1; 
+        }
+        .value { 
+            font-weight: 600; 
+            color: #e31a1c; 
+        }
         
+        /* 图例 */
         .legend {
             position: absolute;
             bottom: 30px;
@@ -165,10 +235,58 @@
             border-radius: 3px;
         }
         
-        .search-box {
+        /* 信息面板 */
+        #info-panel {
+            position: absolute;
+            top: 80px;
+            right: 340px;  /* 移到排行榜左边 */
+            width: 300px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+            z-index: 1002;
+            display: none;
+            overflow: hidden;
+        }
+        
+        .panel-header {
+            background: linear-gradient(135deg, #e31a1c 0%, #b71c1c 100%);
+            padding: 16px;
+            color: white;
+        }
+        
+        .close-btn {
+            float: right;
+            cursor: pointer;
+            font-size: 24px;
+            line-height: 1;
+        }
+        
+        .panel-content {
+            padding: 16px;
+        }
+        
+        /* 深色主题 */
+        body.dark-theme .left-panel,
+        body.dark-theme .right-panel,
+        body.dark-theme .slider-container,
+        body.dark-theme .search-box,
+        body.dark-theme .legend,
+        body.dark-theme #info-panel {
+            background: #2d2d2d;
+            color: #fff;
+            border-color: #444;
+        }
+        
+        body.dark-theme .stat-item span:first-child {
+            color: #aaa;
+        }
+        
+        /* 主题切换按钮 */
+        .theme-switch {
             position: absolute;
             top: 20px;
-            right: 360px;
+            left: 320px;  /* 放在统计卡片右边 */
             z-index: 1000;
             background: white;
             border-radius: 30px;
@@ -177,54 +295,44 @@
             box-shadow: 0 4px 12px rgba(0,0,0,0.1);
         }
         
-        .search-box input {
+        .theme-btn {
+            padding: 8px 16px;
             border: none;
-            outline: none;
-            padding: 8px 15px;
+            background: transparent;
             border-radius: 25px;
-            width: 200px;
+            cursor: pointer;
+            font-size: 14px;
         }
         
-        .search-box button {
-            border: none;
+        .theme-btn.active {
             background: #e31a1c;
             color: white;
-            padding: 8px 20px;
-            border-radius: 25px;
-            cursor: pointer;
-        }
-        
-        #info-panel {
-            position: absolute;
-            top: 80px;
-            right: 20px;
-            width: 320px;
-            background: white;
-            border-radius: 12px;
-            box-shadow: 0 8px 24px rgba(0,0,0,0.15);
-            z-index: 1001;
-            display: none;
-            overflow: hidden;
-        }
-        
-        .close-btn {
-            float: right;
-            cursor: pointer;
-            font-size: 24px;
         }
     </style>
 </head>
 <body>
     <div id="map"></div>
     
+    <!-- 主题切换 -->
+    <div class="theme-switch">
+        <button class="theme-btn active" onclick="switchTheme('light')">☀️ 白天</button>
+        <button class="theme-btn" onclick="switchTheme('dark')">🌙 夜间</button>
+    </div>
+    
     <!-- 左侧统计面板 -->
     <div class="left-panel">
-        <div style="font-weight: 600; margin-bottom: 12px;">📊 <span id="year-display">2006</span>年全国灾情</div>
+        <div style="font-weight: 600; margin-bottom: 12px; font-size: 16px;">📊 <span id="year-display">2006</span>年全国灾情</div>
         <div class="stat-item"><span>受灾人口</span><span class="stat-value" id="stat-population">-</span></div>
         <div class="stat-item"><span>死亡人口</span><span class="stat-value" id="stat-deaths">-</span></div>
         <div class="stat-item"><span>直接经济损失</span><span class="stat-value" id="stat-loss">-</span></div>
         <div class="stat-item"><span>受灾面积</span><span class="stat-value" id="stat-crop">-</span></div>
         <div class="stat-item"><span>十年累计损失</span><span class="stat-value" id="stat-total-loss">-</span></div>
+    </div>
+    
+    <!-- 搜索框 -->
+    <div class="search-box">
+        <input type="text" id="province-search" placeholder="输入省份名称...">
+        <button onclick="searchProvince()">搜索</button>
     </div>
     
     <!-- 右侧排行榜 -->
@@ -233,17 +341,11 @@
         <ul class="ranking-list" id="ranking-list"></ul>
     </div>
     
-    <!-- 搜索框 -->
-    <div class="search-box">
-        <input type="text" id="province-search" placeholder="搜索省份...">
-        <button onclick="searchProvince()">搜索</button>
-    </div>
-    
     <!-- 年份滑动条 -->
     <div class="slider-container">
-        <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+        <div class="year-label">
             <span>时间轴</span>
-            <span class="stat-value" id="current-year">2006</span>
+            <span class="current-year" id="current-year">2006</span>
         </div>
         <input type="range" min="2006" max="2015" value="2006" step="1" class="slider" id="year-slider">
         <div class="year-marks" id="year-marks"></div>
@@ -264,12 +366,12 @@
     
     <!-- 信息面板 -->
     <div id="info-panel">
-        <div style="background:#e31a1c; padding:16px; color:white;">
+        <div class="panel-header">
             <span class="close-btn" onclick="closePanel()">×</span>
-            <h3 id="province-name" style="margin:0;"></h3>
-            <p><span id="panel-year">2006</span>年详情</p>
+            <h3 id="province-name" style="margin:0; font-size:22px;"></h3>
+            <p style="margin:5px 0 0 0;"><span id="panel-year">2006</span>年洪涝灾害详情</p>
         </div>
-        <div style="padding:16px;" id="panel-content"></div>
+        <div class="panel-content" id="panel-content"></div>
     </div>
 
     <script>
@@ -300,7 +402,7 @@
         let geoLayer = null;
         let playInterval = null;
         
-        // 嵌入的数据（将在Python中替换）
+        // 嵌入的数据
         const floodData = window.floodData || { provinces: {}, national: {}, metadata: { years: [] } };
         const embeddedGeoJSON = window.embeddedGeoJSON || null;
 
@@ -316,7 +418,7 @@
         }
 
         function formatNumber(num, unit = '') {
-            if (!num) return '-' + unit;
+            if (num === undefined || num === null || num === 0) return '-' + unit;
             return num.toFixed(1) + unit;
         }
 
@@ -340,36 +442,39 @@
             let total = 0;
             if (!floodData.national) return total;
             floodData.metadata.years.forEach(year => {
-                if (floodData.national[year]) total += floodData.national[year].loss || 0;
+                if (floodData.national[year] && floodData.national[year].loss) {
+                    total += floodData.national[year].loss;
+                }
             });
             return total;
         }
 
         function updateUI(year) {
             // 更新全国数据
-            if (floodData.national[year]) {
+            if (floodData.national && floodData.national[year]) {
                 const d = floodData.national[year];
-                document.getElementById('stat-population').textContent = formatNumber(d.population, '万');
-                document.getElementById('stat-deaths').textContent = d.deaths ? d.deaths + '人' : '-';
-                document.getElementById('stat-loss').textContent = formatNumber(d.loss, '亿');
-                document.getElementById('stat-crop').textContent = formatNumber(d.crop, '千公顷');
+                document.getElementById('stat-population').innerText = formatNumber(d.population, '万');
+                document.getElementById('stat-deaths').innerText = d.deaths ? d.deaths + '人' : '-';
+                document.getElementById('stat-loss').innerText = formatNumber(d.loss, '亿');
+                document.getElementById('stat-crop').innerText = formatNumber(d.crop, '千公顷');
             }
-            document.getElementById('stat-total-loss').textContent = formatNumber(calculateTotalLoss(), '亿');
+            document.getElementById('stat-total-loss').innerText = formatNumber(calculateTotalLoss(), '亿');
             
             // 更新排行榜
-            if (floodData.provinces[year]) {
+            if (floodData.provinces && floodData.provinces[year]) {
                 const provinces = Object.entries(floodData.provinces[year])
                     .sort((a, b) => b[1].loss - a[1].loss)
                     .slice(0, 10);
                 
                 const list = document.getElementById('ranking-list');
-                list.innerHTML = provinces.map((p, i) => `
-                    <li>
+                list.innerHTML = provinces.map((p, i) => {
+                    const mapName = getMapProvinceName(p[0]);
+                    return `<li>
                         <span class="rank">${i+1}</span>
-                        <span class="province">${getMapProvinceName(p[0])}</span>
+                        <span class="province">${mapName}</span>
                         <span class="value">${p[1].loss.toFixed(1)}亿</span>
-                    </li>
-                `).join('');
+                    </li>`;
+                }).join('');
             }
             
             // 更新地图颜色
@@ -377,73 +482,78 @@
                 geoLayer.eachLayer(layer => {
                     if (layer.feature) {
                         const data = getProvinceData(year, layer.feature.properties.name);
-                        layer.setStyle({ fillColor: getColor(data ? data.level : '暂无数据') });
+                        layer.setStyle({ 
+                            fillColor: getColor(data ? data.level : '暂无数据') 
+                        });
                     }
                 });
             }
             
             // 更新显示
-            document.getElementById('current-year').textContent = year;
-            document.getElementById('year-display').textContent = year;
-            document.getElementById('panel-year').textContent = year;
-            document.getElementById('ranking-year').textContent = year;
+            document.getElementById('current-year').innerText = year;
+            document.getElementById('year-display').innerText = year;
+            document.getElementById('panel-year').innerText = year;
+            document.getElementById('ranking-year').innerText = year;
         }
 
         function initMap() {
+            if (!embeddedGeoJSON) {
+                console.error('GeoJSON数据未加载');
+                return;
+            }
+            
             map = L.map('map').setView([35.0, 108.0], 4);
             
             L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
                 attribution: '© OpenStreetMap'
             }).addTo(map);
 
-            if (embeddedGeoJSON) {
-                geoLayer = L.geoJSON(embeddedGeoJSON, {
-                    style: function(feature) {
+            geoLayer = L.geoJSON(embeddedGeoJSON, {
+                style: function(feature) {
+                    const data = getProvinceData(currentYear, feature.properties.name);
+                    return {
+                        fillColor: getColor(data ? data.level : '暂无数据'),
+                        weight: 1,
+                        color: '#666',
+                        fillOpacity: 0.7
+                    };
+                },
+                onEachFeature: function(feature, layer) {
+                    layer.on('click', function() {
                         const data = getProvinceData(currentYear, feature.properties.name);
-                        return {
-                            fillColor: getColor(data ? data.level : '暂无数据'),
-                            weight: 1,
-                            color: '#666',
-                            fillOpacity: 0.7
-                        };
-                    },
-                    onEachFeature: function(feature, layer) {
-                        layer.on('click', function() {
-                            const data = getProvinceData(currentYear, feature.properties.name);
-                            const panel = document.getElementById('info-panel');
-                            const content = document.getElementById('panel-content');
-                            
-                            if (data) {
-                                document.getElementById('province-name').textContent = feature.properties.name;
-                                content.innerHTML = `
-                                    <div>灾害等级：${data.level}</div>
-                                    <div>受灾人口：${formatNumber(data.population, '万')}</div>
-                                    <div>死亡人口：${data.deaths || '-'}人</div>
-                                    <div>经济损失：${formatNumber(data.loss, '亿')}</div>
-                                    <div>受灾面积：${formatNumber(data.crop, '千公顷')}</div>
-                                    <div style="margin-top:10px;">${data.desc}</div>
-                                `;
-                                panel.style.display = 'block';
-                            }
-                        });
+                        const panel = document.getElementById('info-panel');
+                        const content = document.getElementById('panel-content');
                         
-                        layer.on('mouseover', function() {
-                            this.setStyle({ weight: 3, color: '#000' });
-                        });
-                        
-                        layer.on('mouseout', function() {
-                            this.setStyle({ weight: 1, color: '#666' });
-                        });
-                    }
-                }).addTo(map);
-                
-                updateUI(currentYear);
-            }
+                        if (data) {
+                            document.getElementById('province-name').innerText = feature.properties.name;
+                            content.innerHTML = `
+                                <div style="margin-bottom:10px;"><strong>灾害等级：</strong>${data.level}</div>
+                                <div><strong>受灾人口：</strong>${formatNumber(data.population, '万')}</div>
+                                <div><strong>死亡人口：</strong>${data.deaths ? data.deaths + '人' : '-'}</div>
+                                <div><strong>经济损失：</strong>${formatNumber(data.loss, '亿')}</div>
+                                <div><strong>受灾面积：</strong>${formatNumber(data.crop, '千公顷')}</div>
+                                <div style="margin-top:10px; color:#666;">${data.desc}</div>
+                            `;
+                            panel.style.display = 'block';
+                        }
+                    });
+                    
+                    layer.on('mouseover', function() {
+                        this.setStyle({ weight: 3, color: '#000' });
+                    });
+                    
+                    layer.on('mouseout', function() {
+                        this.setStyle({ weight: 1, color: '#666' });
+                    });
+                }
+            }).addTo(map);
+            
+            updateUI(currentYear);
         }
 
         function initSlider() {
             const years = floodData.metadata.years;
-            if (!years.length) return;
+            if (!years || !years.length) return;
             
             const slider = document.getElementById('year-slider');
             const marks = document.getElementById('year-marks');
@@ -456,16 +566,23 @@
             years.forEach(year => {
                 const mark = document.createElement('span');
                 mark.className = 'year-mark';
-                mark.textContent = year;
+                mark.innerText = year;
                 mark.onclick = () => {
-                    currentYear = year;
-                    slider.value = year;
-                    updateUI(year);
+                    currentYear = year.toString();
+                    slider.value = currentYear;
+                    updateUI(currentYear);
                 };
                 marks.appendChild(mark);
             });
             
-            slider.addEventListener('change', e => {
+            slider.addEventListener('input', function(e) {
+                currentYear = e.target.value;
+                document.getElementById('current-year').innerText = currentYear;
+                document.getElementById('year-display').innerText = currentYear;
+                document.getElementById('panel-year').innerText = currentYear;
+            });
+            
+            slider.addEventListener('change', function(e) {
                 currentYear = e.target.value;
                 updateUI(currentYear);
             });
@@ -485,13 +602,17 @@
             };
             
             document.getElementById('pause-btn').onclick = () => {
-                clearInterval(playInterval);
-                playInterval = null;
+                if (playInterval) {
+                    clearInterval(playInterval);
+                    playInterval = null;
+                }
             };
             
             document.getElementById('reset-btn').onclick = () => {
-                clearInterval(playInterval);
-                playInterval = null;
+                if (playInterval) {
+                    clearInterval(playInterval);
+                    playInterval = null;
+                }
                 currentYear = '2006';
                 document.getElementById('year-slider').value = currentYear;
                 updateUI(currentYear);
@@ -502,17 +623,38 @@
             const keyword = document.getElementById('province-search').value;
             if (!keyword) return;
             
+            let found = false;
             geoLayer.eachLayer(layer => {
                 if (layer.feature && layer.feature.properties.name.includes(keyword)) {
                     map.fitBounds(layer.getBounds());
                     layer.setStyle({ weight: 4, color: '#e31a1c' });
-                    setTimeout(() => layer.setStyle({ weight: 1, color: '#666' }), 2000);
+                    setTimeout(() => {
+                        layer.setStyle({ weight: 1, color: '#666' });
+                    }, 2000);
+                    found = true;
                 }
             });
+            
+            if (!found) alert('未找到该省份');
         };
 
         window.closePanel = function() {
             document.getElementById('info-panel').style.display = 'none';
+        };
+
+        window.switchTheme = function(theme) {
+            const body = document.body;
+            const btns = document.querySelectorAll('.theme-btn');
+            
+            if (theme === 'dark') {
+                body.classList.add('dark-theme');
+                btns[0].classList.remove('active');
+                btns[1].classList.add('active');
+            } else {
+                body.classList.remove('dark-theme');
+                btns[0].classList.add('active');
+                btns[1].classList.remove('active');
+            }
         };
 
         // 初始化
@@ -521,8 +663,6 @@
                 initMap();
                 initSlider();
                 initControls();
-            } else {
-                console.error('GeoJSON数据未加载');
             }
         };
     </script>
