@@ -6,82 +6,130 @@ import json
 st.set_page_config(
     page_title="中国水旱灾害可视化平台",
     page_icon="🌊",
-    layout="wide"
+    layout="wide",
+    initial_sidebar_state="expanded"
 )
 
-# 自定义CSS，让地图占据更大空间
+# 自定义CSS，让侧边栏更紧凑
 st.markdown("""
 <style>
-    /* 让地图容器占据更大空间 */
-    .stApp {
-        background: #f5f5f5;
-    }
-    
-    /* 调整板块间距 */
-    .block-container {
-        padding-top: 1rem;
-        padding-bottom: 1rem;
-        max-width: 100% !important;
-    }
-    
-    /* 让地图容器有固定高度 */
-    .element-container:has(iframe) {
-        height: 750px;
-    }
-    
-    /* 让侧边栏稍微窄一点 */
+    /* 让侧边栏更窄但内容可滚动 */
     section[data-testid="stSidebar"] {
-        width: 300px !important;
+        width: 280px !important;
     }
     
-    /* 美化指标卡片 */
-    div[data-testid="stMetric"] {
-        background: white;
-        padding: 10px;
-        border-radius: 10px;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.05);
-        border-left: 3px solid #e31a1c;
+    section[data-testid="stSidebar"] .css-1d391kg {
+        width: 280px !important;
     }
     
-    /* 美化排行榜 */
-    .ranking-item {
-        background: white;
-        padding: 8px 12px;
-        margin: 5px 0;
-        border-radius: 8px;
-        box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+    /* 减小侧边栏内部元素的间距和字号 */
+    section[data-testid="stSidebar"] .block-container {
+        padding-top: 1rem !important;
+        padding-left: 1rem !important;
+        padding-right: 1rem !important;
+    }
+    
+    /* 减小标题字号 */
+    section[data-testid="stSidebar"] h3 {
+        font-size: 1rem !important;
+        margin-bottom: 0.5rem !important;
+    }
+    
+    section[data-testid="stSidebar"] h4 {
+        font-size: 0.9rem !important;
+        margin-bottom: 0.3rem !important;
+    }
+    
+    /* 减小指标卡片的大小 */
+    section[data-testid="stSidebar"] div[data-testid="stMetric"] {
+        padding: 5px !important;
+    }
+    
+    section[data-testid="stSidebar"] div[data-testid="stMetric"] label {
+        font-size: 0.75rem !important;
+    }
+    
+    section[data-testid="stSidebar"] div[data-testid="stMetric"] div {
+        font-size: 1rem !important;
+    }
+    
+    /* 减小下拉框的大小 */
+    section[data-testid="stSidebar"] .stSelectbox {
+        margin-bottom: 0.5rem !important;
+    }
+    
+    section[data-testid="stSidebar"] .stSelectbox label {
+        font-size: 0.8rem !important;
+    }
+    
+    /* 减小分隔线的间距 */
+    section[data-testid="stSidebar"] hr {
+        margin: 0.5rem 0 !important;
+    }
+    
+    /* 自定义紧凑排行榜样式 */
+    .compact-ranking {
+        font-size: 0.8rem;
+        margin: 0.2rem 0;
+    }
+    
+    .compact-ranking-item {
         display: flex;
+        justify-content: space-between;
         align-items: center;
-        transition: all 0.2s;
+        padding: 0.2rem 0;
+        border-bottom: 1px dashed #f0f0f0;
     }
     
-    .ranking-item:hover {
-        transform: translateX(5px);
-        box-shadow: 0 4px 10px rgba(0,0,0,0.1);
-    }
-    
-    .ranking-rank {
-        background: #e31a1c;
-        color: white;
-        width: 24px;
-        height: 24px;
-        border-radius: 12px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        font-size: 12px;
-        font-weight: bold;
-        margin-right: 10px;
-    }
-    
-    .ranking-province {
-        flex: 1;
-        font-weight: 500;
-    }
-    
-    .ranking-value {
+    .compact-ranking-rank {
         color: #e31a1c;
         font-weight: 600;
+        width: 1.5rem;
+    }
+    
+    .compact-ranking-province {
+        flex: 1;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    
+    .compact-ranking-value {
+        color: #e31a1c;
+        font-weight: 600;
+        margin-left: 0.5rem;
+    }
+    
+    /* 让指标卡片并排显示更紧凑 */
+    .compact-metrics {
+        display: flex;
+        gap: 0.3rem;
+        margin-bottom: 0.5rem;
+    }
+    
+    .compact-metric {
+        flex: 1;
+        background: white;
+        padding: 0.3rem;
+        border-radius: 6px;
+        border-left: 2px solid #e31a1c;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+    }
+    
+    .compact-metric-label {
+        font-size: 0.65rem;
+        color: #666;
+    }
+    
+    .compact-metric-value {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: #e31a1c;
+    }
+    
+    /* 地图容器高度 */
+    .element-container:has(iframe) {
+        height: 750px;
     }
 </style>
 """, unsafe_allow_html=True)
@@ -119,14 +167,14 @@ try:
     files = load_files()
     data = files['flood_data']
     
-    # ==================== 侧边栏：数据预览和控制 ====================
+    # ==================== 侧边栏：紧凑数据面板 ====================
     with st.sidebar:
-        st.markdown("### 📊 数据控制面板")
+        st.markdown("### 📊 数据面板")
         
         # 年份选择器
         years = data['metadata']['years']
         selected_year = st.selectbox(
-            "📅 选择年份",
+            "📅 年份",
             options=years,
             index=0,
             format_func=lambda x: f"{x}年"
@@ -134,63 +182,122 @@ try:
         
         st.markdown("---")
         
-        # 全国数据卡片
-        st.markdown("#### 📈 全国概况")
+        # 全国数据 - 使用自定义紧凑布局
+        st.markdown("#### 📈 全国")
         national = data['national'][selected_year]
         
+        # 使用自定义紧凑指标卡片
         col1, col2 = st.columns(2)
         with col1:
-            st.metric("受灾人口", f"{national['population']:.1f}万")
-            st.metric("经济损失", f"{national['loss']:.1f}亿")
+            st.markdown(f"""
+            <div class="compact-metric">
+                <div class="compact-metric-label">受灾人口</div>
+                <div class="compact-metric-value">{national['population']:.0f}万</div>
+            </div>
+            """, unsafe_allow_html=True)
+            
+            st.markdown(f"""
+            <div class="compact-metric">
+                <div class="compact-metric-label">经济损失</div>
+                <div class="compact-metric-value">{national['loss']:.1f}亿</div>
+            </div>
+            """, unsafe_allow_html=True)
+        
         with col2:
-            st.metric("死亡人口", f"{national['deaths']}人")
-            st.metric("受灾面积", f"{national['crop']:.1f}千公顷")
+            st.markdown(f"""
+            <div class="compact-metric">
+                <div class="compact-metric-label">死亡人口</div>
+                <div class="compact-metric-value">{national['deaths']}人</div>
+            </div>
+            """, unsafe_allow_html=True)
+            
+            st.markdown(f"""
+            <div class="compact-metric">
+                <div class="compact-metric-label">受灾面积</div>
+                <div class="compact-metric-value">{national['crop']:.0f}千公顷</div>
+            </div>
+            """, unsafe_allow_html=True)
         
         st.markdown("---")
         
-        # 当年TOP10排行榜
-        st.markdown(f"#### 🏆 {selected_year}年TOP10")
+        # 当年TOP10排行榜 - 使用自定义紧凑列表
+        st.markdown(f"#### 🏆 {selected_year} TOP10")
         provinces = data['provinces'][selected_year]
         top10 = sorted(provinces.items(), key=lambda x: x[1]['loss'], reverse=True)[:10]
         
+        # 使用HTML自定义排行榜，避免Streamlit的自动省略
+        ranking_html = '<div class="compact-ranking">'
         for i, (province, pdata) in enumerate(top10, 1):
-            # 简化显示，只显示省份和损失
-            cols = st.columns([1, 3, 2])
-            with cols[0]:
-                st.markdown(f"**{i}**")
-            with cols[1]:
-                st.markdown(province)
-            with cols[2]:
-                st.markdown(f"**{pdata['loss']:.1f}亿**")
+            # 截断长名称
+            short_province = province
+            if len(province) > 6:
+                short_province = province[:4] + ".."
+            
+            ranking_html += f"""
+            <div class="compact-ranking-item">
+                <span class="compact-ranking-rank">{i}</span>
+                <span class="compact-ranking-province" title="{province}">{short_province}</span>
+                <span class="compact-ranking-value">{pdata['loss']:.1f}亿</span>
+            </div>
+            """
+        ranking_html += '</div>'
+        
+        st.markdown(ranking_html, unsafe_allow_html=True)
         
         st.markdown("---")
         
-        # 快捷对比
-        st.markdown("#### 🔍 快捷对比")
-        compare_year = st.selectbox(
-            "对比年份",
-            options=[y for y in years if y != selected_year],
-            index=0 if len(years) > 1 else None,
-            key="compare"
-        )
+        # 快捷对比 - 放在底部
+        with st.expander("🔍 快捷对比", expanded=False):
+            compare_year = st.selectbox(
+                "对比年份",
+                options=[y for y in years if y != selected_year],
+                index=0 if len([y for y in years if y != selected_year]) > 0 else None,
+                key="compare"
+            )
+            
+            if compare_year:
+                compare_data = data['national'][compare_year]
+                
+                # 损失对比
+                loss_diff = compare_data['loss'] - national['loss']
+                loss_pct = (loss_diff / national['loss'] * 100) if national['loss'] > 0 else 0
+                
+                # 死亡对比
+                deaths_diff = compare_data['deaths'] - national['deaths']
+                deaths_pct = (deaths_diff / national['deaths'] * 100) if national['deaths'] > 0 else 0
+                
+                col1, col2 = st.columns(2)
+                with col1:
+                    st.markdown(f"""
+                    <div class="compact-metric">
+                        <div class="compact-metric-label">损失{compare_year}</div>
+                        <div class="compact-metric-value">{compare_data['loss']:.1f}亿</div>
+                        <div style="font-size:0.6rem; color:{'#e31a1c' if loss_diff>0 else '#2ecc71'};">
+                            {loss_diff:+.1f}亿 ({loss_pct:+.1f}%)
+                        </div>
+                    </div>
+                    """, unsafe_allow_html=True)
+                
+                with col2:
+                    st.markdown(f"""
+                    <div class="compact-metric">
+                        <div class="compact-metric-label">死亡{compare_year}</div>
+                        <div class="compact-metric-value">{compare_data['deaths']}人</div>
+                        <div style="font-size:0.6rem; color:{'#e31a1c' if deaths_diff>0 else '#2ecc71'};">
+                            {deaths_diff:+d}人 ({deaths_pct:+.1f}%)
+                        </div>
+                    </div>
+                    """, unsafe_allow_html=True)
         
-        if compare_year:
-            compare_data = data['national'][compare_year]
-            col1, col2 = st.columns(2)
-            with col1:
-                delta_loss = compare_data['loss'] - national['loss']
-                st.metric(
-                    "损失对比",
-                    f"{compare_data['loss']:.1f}亿",
-                    delta=f"{delta_loss:+.1f}亿"
-                )
-            with col2:
-                delta_deaths = compare_data['deaths'] - national['deaths']
-                st.metric(
-                    "死亡对比",
-                    f"{compare_data['deaths']}人",
-                    delta=f"{delta_deaths:+d}人"
-                )
+        # 十年累计损失 - 放在最底部
+        total_loss = sum(data['national'][y]['loss'] for y in data['metadata']['years'])
+        st.markdown("---")
+        st.markdown(f"""
+        <div style="background: #f8f9fa; padding: 8px; border-radius: 8px; text-align: center;">
+            <div style="font-size:0.7rem; color:#666;">十年累计损失</div>
+            <div style="font-size:1.1rem; font-weight:600; color:#e31a1c;">{total_loss:.1f}亿元</div>
+        </div>
+        """, unsafe_allow_html=True)
 
     # ==================== 主区域：灾害地图 ====================
     st.markdown("### 🗺️ 灾害地图")
@@ -207,7 +314,7 @@ try:
     
     # 嵌入水旱灾害数据
     html_content = html_content.replace(
-        'const floodData = window.floodData || { provinces: {}, national: {}, metadata: { years: [] } };',
+        'const floodData = window.floodData || {{ provinces: {{}}, national: {{}}, metadata: {{ years: [] }} }};',
         f'const floodData = {json.dumps(files["flood_data"])};'
     )
     
@@ -217,38 +324,23 @@ try:
         f'let currentYear = \'{selected_year}\';'
     )
     
-    # 显示地图 - 设置更高的高度
+    # 显示地图
     components.html(html_content, height=750)
     
-    # ==================== 底部：额外信息 ====================
+    # ==================== 底部：精简信息 ====================
     st.markdown("---")
     
-    # 创建三列显示底部信息
     col1, col2, col3 = st.columns(3)
     
     with col1:
-        st.markdown("#### 📊 数据来源")
-        st.info("《中国水旱灾害统计数据集》(2006-2015)")
+        st.caption("📊 数据来源：《中国水旱灾害统计数据集》")
     
     with col2:
-        st.markdown("#### 🎯 功能列表")
-        st.success("""
-        • 年份滑动浏览
-        • 省份点击详情
-        • 灾情排行榜
-        • 数据对比分析
-        """)
+        st.caption("🎯 功能：年份切换 | 省份点击 | 排行榜")
     
     with col3:
-        st.markdown("#### 📝 使用说明")
-        st.warning("""
-        1. 左侧面板选择年份
-        2. 点击地图查看省份
-        3. 拖动时间轴播放
-        4. 使用搜索框定位
-        """)
+        st.caption("📝 使用：左侧面板选择年份")
 
 except Exception as e:
     st.error(f"❌ 加载失败: {e}")
-    st.exception(e)
     st.info("请确保以下文件都存在：\n- map_embed.html\n- china_provinces.geojson\n- flood_data.js")
