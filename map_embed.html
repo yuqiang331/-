@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8">
+    <title>中国水旱灾害地图</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5/dist/echarts.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Microsoft YaHei', sans-serif; overflow: hidden; }
+        #map { height: 100vh; width: 100%; }
+        
+        /* 左侧面板 */
+        .left-panel {
+            position: absolute;
+            top: 20px;
+            left: 20px;
+            z-index: 1000;
+            width: 280px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+            padding: 16px;
+            border-left: 4px solid #e31a1c;
+        }
+        
+        .stat-item {
+            display: flex;
+            justify-content: space-between;
+            margin: 8px 0;
+            font-size: 14px;
+        }
+        
+        .stat-value {
+            font-weight: 600;
+            color: #e31a1c;
+        }
+        
+        /* 右侧面板 */
+        .right-panel {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            width: 320px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.15);
+            padding: 16px;
+        }
+        
+        /* 年份滑动条 */
+        .slider-container {
+            position: absolute;
+            bottom: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            background: white;
+            border-radius: 40px;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+            padding: 20px 30px;
+            width: 600px;
+            text-align: center;
+        }
+        
+        .slider {
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: linear-gradient(90deg, #ffffb2 0%, #fecc5c 25%, #fd8d3c 50%, #e31a1c 75%, #b10026 100%);
+            outline: none;
+            -webkit-appearance: none;
+        }
+        
+        .slider::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 24px;
+            height: 24px;
+            border-radius: 50%;
+            background: white;
+            border: 3px solid #e31a1c;
+            cursor: pointer;
+        }
+        
+        .year-marks {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 8px;
+            color: #666;
+            font-size: 12px;
+        }
+        
+        .year-mark {
+            cursor: pointer;
+            padding: 4px 8px;
+            border-radius: 16px;
+        }
+        
+        .year-mark:hover {
+            background: #f0f0f0;
+            color: #e31a1c;
+        }
+        
+        .play-controls {
+            margin-top: 15px;
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+        }
+        
+        .control-btn {
+            padding: 8px 20px;
+            border: none;
+            border-radius: 20px;
+            background: #f0f0f0;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        
+        .control-btn:hover {
+            background: #e31a1c;
+            color: white;
+        }
+        
+        .ranking-list {
+            list-style: none;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .ranking-list li {
+            display: flex;
+            justify-content: space-between;
+            padding: 6px 0;
+            border-bottom: 1px dashed #f0f0f0;
+        }
+        
+        .rank { color: #e31a1c; font-weight: 600; width: 30px; }
+        .province { flex: 1; }
+        .value { font-weight: 600; color: #e31a1c; }
+        
+        .legend {
+            position: absolute;
+            bottom: 30px;
+            left: 20px;
+            z-index: 1000;
+            background: white;
+            padding: 12px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        }
+        
+        .legend-item {
+            display: flex;
+            align-items: center;
+            margin: 5px 0;
+        }
+        
+        .color-box {
+            width: 20px;
+            height: 20px;
+            margin-right: 8px;
+            border-radius: 3px;
+        }
+        
+        .search-box {
+            position: absolute;
+            top: 20px;
+            right: 360px;
+            z-index: 1000;
+            background: white;
+            border-radius: 30px;
+            padding: 5px;
+            display: flex;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        
+        .search-box input {
+            border: none;
+            outline: none;
+            padding: 8px 15px;
+            border-radius: 25px;
+            width: 200px;
+        }
+        
+        .search-box button {
+            border: none;
+            background: #e31a1c;
+            color: white;
+            padding: 8px 20px;
+            border-radius: 25px;
+            cursor: pointer;
+        }
+        
+        #info-panel {
+            position: absolute;
+            top: 80px;
+            right: 20px;
+            width: 320px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+            z-index: 1001;
+            display: none;
+            overflow: hidden;
+        }
+        
+        .close-btn {
+            float: right;
+            cursor: pointer;
+            font-size: 24px;
+        }
+    </style>
+</head>
+<body>
+    <div id="map"></div>
+    
+    <!-- 左侧统计面板 -->
+    <div class="left-panel">
+        <div style="font-weight: 600; margin-bottom: 12px;">📊 <span id="year-display">2006</span>年全国灾情</div>
+        <div class="stat-item"><span>受灾人口</span><span class="stat-value" id="stat-population">-</span></div>
+        <div class="stat-item"><span>死亡人口</span><span class="stat-value" id="stat-deaths">-</span></div>
+        <div class="stat-item"><span>直接经济损失</span><span class="stat-value" id="stat-loss">-</span></div>
+        <div class="stat-item"><span>受灾面积</span><span class="stat-value" id="stat-crop">-</span></div>
+        <div class="stat-item"><span>十年累计损失</span><span class="stat-value" id="stat-total-loss">-</span></div>
+    </div>
+    
+    <!-- 右侧排行榜 -->
+    <div class="right-panel">
+        <h4 style="margin:0 0 12px 0;">📈 <span id="ranking-year">2006</span>年灾情TOP10</h4>
+        <ul class="ranking-list" id="ranking-list"></ul>
+    </div>
+    
+    <!-- 搜索框 -->
+    <div class="search-box">
+        <input type="text" id="province-search" placeholder="搜索省份...">
+        <button onclick="searchProvince()">搜索</button>
+    </div>
+    
+    <!-- 年份滑动条 -->
+    <div class="slider-container">
+        <div style="display: flex; justify-content: space-between; margin-bottom: 10px;">
+            <span>时间轴</span>
+            <span class="stat-value" id="current-year">2006</span>
+        </div>
+        <input type="range" min="2006" max="2015" value="2006" step="1" class="slider" id="year-slider">
+        <div class="year-marks" id="year-marks"></div>
+        <div class="play-controls">
+            <button class="control-btn" id="play-btn">▶ 播放</button>
+            <button class="control-btn" id="pause-btn">⏸ 暂停</button>
+            <button class="control-btn" id="reset-btn">↺ 重置</button>
+        </div>
+    </div>
+    
+    <!-- 图例 -->
+    <div class="legend">
+        <div class="legend-item"><div class="color-box" style="background:#ffffb2"></div> 轻度 &lt;1亿</div>
+        <div class="legend-item"><div class="color-box" style="background:#fecc5c"></div> 中度 1-10亿</div>
+        <div class="legend-item"><div class="color-box" style="background:#fd8d3c"></div> 重度 10-50亿</div>
+        <div class="legend-item"><div class="color-box" style="background:#e31a1c"></div> 特重 &gt;50亿</div>
+    </div>
+    
+    <!-- 信息面板 -->
+    <div id="info-panel">
+        <div style="background:#e31a1c; padding:16px; color:white;">
+            <span class="close-btn" onclick="closePanel()">×</span>
+            <h3 id="province-name" style="margin:0;"></h3>
+            <p><span id="panel-year">2006</span>年详情</p>
+        </div>
+        <div style="padding:16px;" id="panel-content"></div>
+    </div>
+
+    <script>
+        // 省份名称映射表
+        const provinceNameMap = {
+            "北京": "北京市", "天津": "天津市", "河北": "河北省", "山西": "山西省",
+            "内蒙古": "内蒙古自治区", "辽宁": "辽宁省", "吉林": "吉林省", "黑龙江": "黑龙江省",
+            "上海": "上海市", "江苏": "江苏省", "浙江": "浙江省", "安徽": "安徽省",
+            "福建": "福建省", "江西": "江西省", "山东": "山东省", "河南": "河南省",
+            "湖北": "湖北省", "湖南": "湖南省", "广东": "广东省", "广西": "广西壮族自治区",
+            "海南": "海南省", "重庆": "重庆市", "四川": "四川省", "贵州": "贵州省",
+            "云南": "云南省", "西藏": "西藏自治区", "陕西": "陕西省", "甘肃": "甘肃省",
+            "青海": "青海省", "宁夏": "宁夏回族自治区", "新疆": "新疆维吾尔自治区",
+            
+            "北京市": "北京", "天津市": "天津", "河北省": "河北", "山西省": "山西",
+            "内蒙古自治区": "内蒙古", "辽宁省": "辽宁", "吉林省": "吉林", "黑龙江省": "黑龙江",
+            "上海市": "上海", "江苏省": "江苏", "浙江省": "浙江", "安徽省": "安徽",
+            "福建省": "福建", "江西省": "江西", "山东省": "山东", "河南省": "河南",
+            "湖北省": "湖北", "湖南省": "湖南", "广东省": "广东", "广西壮族自治区": "广西",
+            "海南省": "海南", "重庆市": "重庆", "四川省": "四川", "贵州省": "贵州",
+            "云南省": "云南", "西藏自治区": "西藏", "陕西省": "陕西", "甘肃省": "甘肃",
+            "青海省": "青海", "宁夏回族自治区": "宁夏", "新疆维吾尔自治区": "新疆"
+        };
+
+        // 全局变量
+        let currentYear = '2006';
+        let map = null;
+        let geoLayer = null;
+        let playInterval = null;
+        
+        // 嵌入的数据（将在Python中替换）
+        const floodData = window.floodData || { provinces: {}, national: {}, metadata: { years: [] } };
+        const embeddedGeoJSON = window.embeddedGeoJSON || null;
+
+        // 工具函数
+        function getColor(level) {
+            switch(level) {
+                case '特重': return '#e31a1c';
+                case '重': return '#fd8d3c';
+                case '中': return '#fecc5c';
+                case '轻': return '#ffffb2';
+                default: return '#f0f0f0';
+            }
+        }
+
+        function formatNumber(num, unit = '') {
+            if (!num) return '-' + unit;
+            return num.toFixed(1) + unit;
+        }
+
+        function getDataProvinceName(mapName) {
+            return provinceNameMap[mapName] || mapName;
+        }
+
+        function getMapProvinceName(dataName) {
+            for (let map in provinceNameMap) {
+                if (provinceNameMap[map] === dataName) return map;
+            }
+            return dataName;
+        }
+
+        function getProvinceData(year, mapName) {
+            if (!floodData.provinces[year]) return null;
+            return floodData.provinces[year][getDataProvinceName(mapName)] || null;
+        }
+
+        function calculateTotalLoss() {
+            let total = 0;
+            if (!floodData.national) return total;
+            floodData.metadata.years.forEach(year => {
+                if (floodData.national[year]) total += floodData.national[year].loss || 0;
+            });
+            return total;
+        }
+
+        function updateUI(year) {
+            // 更新全国数据
+            if (floodData.national[year]) {
+                const d = floodData.national[year];
+                document.getElementById('stat-population').textContent = formatNumber(d.population, '万');
+                document.getElementById('stat-deaths').textContent = d.deaths ? d.deaths + '人' : '-';
+                document.getElementById('stat-loss').textContent = formatNumber(d.loss, '亿');
+                document.getElementById('stat-crop').textContent = formatNumber(d.crop, '千公顷');
+            }
+            document.getElementById('stat-total-loss').textContent = formatNumber(calculateTotalLoss(), '亿');
+            
+            // 更新排行榜
+            if (floodData.provinces[year]) {
+                const provinces = Object.entries(floodData.provinces[year])
+                    .sort((a, b) => b[1].loss - a[1].loss)
+                    .slice(0, 10);
+                
+                const list = document.getElementById('ranking-list');
+                list.innerHTML = provinces.map((p, i) => `
+                    <li>
+                        <span class="rank">${i+1}</span>
+                        <span class="province">${getMapProvinceName(p[0])}</span>
+                        <span class="value">${p[1].loss.toFixed(1)}亿</span>
+                    </li>
+                `).join('');
+            }
+            
+            // 更新地图颜色
+            if (geoLayer) {
+                geoLayer.eachLayer(layer => {
+                    if (layer.feature) {
+                        const data = getProvinceData(year, layer.feature.properties.name);
+                        layer.setStyle({ fillColor: getColor(data ? data.level : '暂无数据') });
+                    }
+                });
+            }
+            
+            // 更新显示
+            document.getElementById('current-year').textContent = year;
+            document.getElementById('year-display').textContent = year;
+            document.getElementById('panel-year').textContent = year;
+            document.getElementById('ranking-year').textContent = year;
+        }
+
+        function initMap() {
+            map = L.map('map').setView([35.0, 108.0], 4);
+            
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '© OpenStreetMap'
+            }).addTo(map);
+
+            if (embeddedGeoJSON) {
+                geoLayer = L.geoJSON(embeddedGeoJSON, {
+                    style: function(feature) {
+                        const data = getProvinceData(currentYear, feature.properties.name);
+                        return {
+                            fillColor: getColor(data ? data.level : '暂无数据'),
+                            weight: 1,
+                            color: '#666',
+                            fillOpacity: 0.7
+                        };
+                    },
+                    onEachFeature: function(feature, layer) {
+                        layer.on('click', function() {
+                            const data = getProvinceData(currentYear, feature.properties.name);
+                            const panel = document.getElementById('info-panel');
+                            const content = document.getElementById('panel-content');
+                            
+                            if (data) {
+                                document.getElementById('province-name').textContent = feature.properties.name;
+                                content.innerHTML = `
+                                    <div>灾害等级：${data.level}</div>
+                                    <div>受灾人口：${formatNumber(data.population, '万')}</div>
+                                    <div>死亡人口：${data.deaths || '-'}人</div>
+                                    <div>经济损失：${formatNumber(data.loss, '亿')}</div>
+                                    <div>受灾面积：${formatNumber(data.crop, '千公顷')}</div>
+                                    <div style="margin-top:10px;">${data.desc}</div>
+                                `;
+                                panel.style.display = 'block';
+                            }
+                        });
+                        
+                        layer.on('mouseover', function() {
+                            this.setStyle({ weight: 3, color: '#000' });
+                        });
+                        
+                        layer.on('mouseout', function() {
+                            this.setStyle({ weight: 1, color: '#666' });
+                        });
+                    }
+                }).addTo(map);
+                
+                updateUI(currentYear);
+            }
+        }
+
+        function initSlider() {
+            const years = floodData.metadata.years;
+            if (!years.length) return;
+            
+            const slider = document.getElementById('year-slider');
+            const marks = document.getElementById('year-marks');
+            
+            slider.min = Math.min(...years);
+            slider.max = Math.max(...years);
+            slider.value = currentYear;
+            
+            marks.innerHTML = '';
+            years.forEach(year => {
+                const mark = document.createElement('span');
+                mark.className = 'year-mark';
+                mark.textContent = year;
+                mark.onclick = () => {
+                    currentYear = year;
+                    slider.value = year;
+                    updateUI(year);
+                };
+                marks.appendChild(mark);
+            });
+            
+            slider.addEventListener('change', e => {
+                currentYear = e.target.value;
+                updateUI(currentYear);
+            });
+        }
+
+        function initControls() {
+            document.getElementById('play-btn').onclick = () => {
+                if (playInterval) clearInterval(playInterval);
+                playInterval = setInterval(() => {
+                    let next = parseInt(currentYear) + 1;
+                    const years = floodData.metadata.years;
+                    if (next > Math.max(...years)) next = Math.min(...years);
+                    currentYear = next.toString();
+                    document.getElementById('year-slider').value = currentYear;
+                    updateUI(currentYear);
+                }, 1000);
+            };
+            
+            document.getElementById('pause-btn').onclick = () => {
+                clearInterval(playInterval);
+                playInterval = null;
+            };
+            
+            document.getElementById('reset-btn').onclick = () => {
+                clearInterval(playInterval);
+                playInterval = null;
+                currentYear = '2006';
+                document.getElementById('year-slider').value = currentYear;
+                updateUI(currentYear);
+            };
+        }
+
+        window.searchProvince = function() {
+            const keyword = document.getElementById('province-search').value;
+            if (!keyword) return;
+            
+            geoLayer.eachLayer(layer => {
+                if (layer.feature && layer.feature.properties.name.includes(keyword)) {
+                    map.fitBounds(layer.getBounds());
+                    layer.setStyle({ weight: 4, color: '#e31a1c' });
+                    setTimeout(() => layer.setStyle({ weight: 1, color: '#666' }), 2000);
+                }
+            });
+        };
+
+        window.closePanel = function() {
+            document.getElementById('info-panel').style.display = 'none';
+        };
+
+        // 初始化
+        window.onload = function() {
+            if (embeddedGeoJSON) {
+                initMap();
+                initSlider();
+                initControls();
+            } else {
+                console.error('GeoJSON数据未加载');
+            }
+        };
+    </script>
+</body>
+</html>
